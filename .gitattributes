@@ -1,0 +1,4 @@
+APKs/*.apk filter=lfs diff=lfs merge=lfs -text
+lib/Screenshot_20260524-162032.png filter=lfs diff=lfs merge=lfs -text
+android/build/reports/problems/problems-report.html filter=lfs diff=lfs merge=lfs -text
+flutter_startup_log.txt filter=lfs diff=lfs merge=lfs -text

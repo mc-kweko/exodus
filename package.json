@@ -1,0 +1,10 @@
+{
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.105.3",
+    "pg": "^8.20.0"
+  },
+  "dependencies": {
+    "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "^5.7.284"
+  }
+}
