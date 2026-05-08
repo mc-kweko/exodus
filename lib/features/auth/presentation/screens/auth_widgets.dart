@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -8,12 +11,17 @@ String friendlyAuthError(Object e) {
   // In debug mode, always show the real error so issues are visible.
   if (kDebugMode) return e.toString();
 
+  if (e is SocketException) return 'No internet connection.';
+  if (e is TimeoutException) return 'The request timed out. Please try again.';
+
   final msg = e.toString().toLowerCase();
   if (msg.contains('invalid login credentials') || msg.contains('invalid_credentials')) {
     return 'Incorrect email or password.';
   }
   if (msg.contains('email not confirmed')) return 'Please confirm your email first.';
-  if (msg.contains('network') || msg.contains('socket')) return 'No internet connection.';
+  if (msg.contains('connection refused') || msg.contains('failed host lookup')) {
+    return 'No internet connection.';
+  }
   if (msg.contains('too many requests') || msg.contains('rate')) {
     return 'Too many attempts. Please wait a moment.';
   }

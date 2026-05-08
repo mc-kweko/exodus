@@ -41,37 +41,50 @@ class _HymnsScreenState extends ConsumerState<HymnsScreen> {
                   )
                   .toList(growable: false);
 
-          return ListView(
+          // Use a lazy builder so we don't create widget instances for all hymns
+          const headerCount = 4;
+          final itemCount = headerCount + (filteredHymns.isEmpty ? 1 : filteredHymns.length);
+          return ListView.builder(
             padding: const EdgeInsets.all(16),
-            children: [
-              TextField(
-                controller: _searchController,
-                decoration: const InputDecoration(
-                  labelText: 'Search hymns',
-                  prefixIcon: Icon(Icons.search_rounded),
-                ),
-                onChanged: (value) {
-                  setState(() {
-                    _query = value.trim().toLowerCase();
-                  });
-                },
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'January 1897 • Enlarged Edition • Over 680 hymns',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              ...filteredHymns.map(_HymnCard.new),
-              if (filteredHymns.isEmpty)
-                Padding(
+            itemCount: itemCount,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return TextField(
+                  controller: _searchController,
+                  decoration: const InputDecoration(
+                    labelText: 'Search hymns',
+                    prefixIcon: Icon(Icons.search_rounded),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      _query = value.trim().toLowerCase();
+                    });
+                  },
+                );
+              }
+              if (index == 1) return const SizedBox(height: 16);
+              if (index == 2) {
+                return Text(
+                  'January 1897 • Enlarged Edition • Over 680 hymns',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                );
+              }
+              if (index == 3) return const SizedBox(height: 12);
+
+              final hymnIndex = index - headerCount;
+              if (filteredHymns.isEmpty) {
+                return Padding(
                   padding: const EdgeInsets.only(top: 32),
                   child: Text(
                     'No hymns matched your search.',
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                ),
-            ],
+                );
+              }
+
+              final hymn = filteredHymns[hymnIndex];
+              return _HymnCard(hymn);
+            },
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

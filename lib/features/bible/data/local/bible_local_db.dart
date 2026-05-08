@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +24,20 @@ class BibleLocalDb {
 
   Future<Database> _open() async {
     final dbPath = join(await getDatabasesPath(), 'bible_kjv_v4.db');
+
+    // If a prebuilt database asset is bundled (recommended for release builds),
+    // copy it to the device so we avoid parsing the large JSON on first run.
+    try {
+      final data = await rootBundle.load('assets/bible_kjv_v4.db');
+      final bytes = data.buffer.asUint8List();
+      final f = File(dbPath);
+      if (!await f.exists()) {
+        await f.create(recursive: true);
+        await f.writeAsBytes(bytes, flush: true);
+      }
+    } catch (e) {
+      // Asset not present — fall back to seeding from JSON below.
+    }
 
     final database = await openDatabase(
       dbPath,
