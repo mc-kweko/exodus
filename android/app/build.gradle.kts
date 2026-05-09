@@ -49,6 +49,48 @@ android {
         }
     }
 
+    // Configure architecture splits for maximum device compatibility
+    // Generates separate APKs for different CPU architectures:
+    // - arm64-v8a: 64-bit ARM (most modern Android phones)
+    // - armeabi-v7a: 32-bit ARM (older/budget Android devices)
+    // - x86_64: 64-bit Intel Atom (Android emulators and some tablets)
+    // This ensures the app works on all device architectures while minimizing APK size
+    bundle {
+        density {
+            enableSplit = true
+        }
+        abi {
+            enableSplit = true
+        }
+        language {
+            enableSplit = true
+        }
+    }
+
+    // Define supported ABIs for better device compatibility
+    // Note: arm64-v8a is primary; others are fallbacks
+    flavorDimensions += "abi"
+    productFlavors {
+        create("armv8") {
+            dimension = "abi"
+            ndk.abiFilters += "arm64-v8a"
+        }
+        create("armv7") {
+            dimension = "abi"
+            ndk.abiFilters += "armeabi-v7a"
+        }
+        create("x86_64") {
+            dimension = "abi"
+            ndk.abiFilters += "x86_64"
+        }
+        create("universal") {
+            dimension = "abi"
+            // Universal build includes all architectures in a single APK
+            // Larger but maximum compatibility
+            ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+    }
+
 }
 
 flutter {

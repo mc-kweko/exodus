@@ -47,6 +47,9 @@ class _HymnsScreenState extends ConsumerState<HymnsScreen> {
           return ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: itemCount,
+            // Increase cache extent to pre-render hymns before they become visible
+            // This reduces jank when scrolling by rendering items in advance
+            cacheExtent: 250,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return TextField(
@@ -83,7 +86,10 @@ class _HymnsScreenState extends ConsumerState<HymnsScreen> {
               }
 
               final hymn = filteredHymns[hymnIndex];
-              return _HymnCard(hymn);
+              // Wrap in RepaintBoundary to isolate repaints and improve scrolling performance
+              return RepaintBoundary(
+                child: _HymnCard(hymn),
+              );
             },
           );
         },

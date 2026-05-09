@@ -121,13 +121,16 @@ class _BookList extends ConsumerWidget {
         const _SeedingIndicator(),
       AsyncData(:final value) => ListView.builder(
           itemCount: value.length,
-          itemBuilder: (_, i) => ListTile(
-            title: Text(value[i]),
-            trailing: const Icon(
-              Icons.chevron_right_rounded,
-              color: AppThemeColors.primary,
+          cacheExtent: 250,
+          itemBuilder: (_, i) => RepaintBoundary(
+            child: ListTile(
+              title: Text(value[i]),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: AppThemeColors.primary,
+              ),
+              onTap: () => onBook(value[i]),
             ),
-            onTap: () => onBook(value[i]),
           ),
         ),
       _ => const SizedBox.shrink(),
@@ -150,27 +153,30 @@ class _ChapterGrid extends ConsumerWidget {
       AsyncError(:final error) => _ErrorView(message: '$error'),
       AsyncData(:final value) => GridView.builder(
           padding: Tw.page,
+          cacheExtent: 250,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 5,
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
           ),
           itemCount: value.length,
-          itemBuilder: (_, i) => InkWell(
-            onTap: () => onChapter(value[i]),
-            borderRadius: BorderRadius.circular(8),
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: AppThemeColors.borderSoft),
-                borderRadius: BorderRadius.circular(8),
-                color: AppThemeColors.surface,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                '${value[i]}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppThemeColors.ink,
+          itemBuilder: (_, i) => RepaintBoundary(
+            child: InkWell(
+              onTap: () => onChapter(value[i]),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppThemeColors.borderSoft),
+                  borderRadius: BorderRadius.circular(8),
+                  color: AppThemeColors.surface,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '${value[i]}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppThemeColors.ink,
+                  ),
                 ),
               ),
             ),
@@ -199,27 +205,30 @@ class _VerseReader extends ConsumerWidget {
       AsyncData(:final value) => ListView.builder(
           padding: Tw.page,
           itemCount: value.length,
+          cacheExtent: 250,
           itemBuilder: (_, i) {
             final row = value[i];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: Tw.md),
-              child: RichText(
-                text: TextSpan(
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppThemeColors.ink,
-                        height: 1.8,
+            return RepaintBoundary(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Tw.md),
+                child: RichText(
+                  text: TextSpan(
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: AppThemeColors.ink,
+                          height: 1.8,
+                        ),
+                    children: [
+                      TextSpan(
+                        text: '${row['v']}  ',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppThemeColors.primary,
+                        ),
                       ),
-                  children: [
-                    TextSpan(
-                      text: '${row['v']}  ',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppThemeColors.primary,
-                      ),
-                    ),
-                    TextSpan(text: row['text'] as String),
-                  ],
+                      TextSpan(text: row['text'] as String),
+                    ],
+                  ),
                 ),
               ),
             );
