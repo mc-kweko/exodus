@@ -18,7 +18,7 @@ class HardcodedConfig {
       'aHR0cHM6Ly91Y2d2eHdzZHRqZmN0YXNkcnN5by5zdXBhYmFzZS5jbw==';
 
   static const String _supabaseAnonKeyEncoded =
-      'ZXlKaGJHY2lPaUpJVXpJMU5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SmpiR0Z6YzJsbGJpSTZJbXQxY0RSMU1UVTBOekF1YW5WMFpTSXNJblI1Y0NJNklqRkRJaXdpYXlJNklrMXlkSE5sVkhKaGJtRmtiV0poYm1kbElpd2lhMmxrSWpvaU1UQXpNaTAwTVRNeU1qQWlmUS5oYWN4OWcxZ1BnWkNjZ0ZYU1N1N0V1SXc3SFVrcW8wSlBkdXZDcjRQUnIw';
+      'c2JfcHVibGlzaGFibGVfMTZua2d2ZlZ5cldJeWdQQl9mLW40Z19JN3JQbDhTZA==';
 
   /// Decode Base64-encoded Supabase URL
   static String get supabaseUrl {
@@ -29,7 +29,7 @@ class HardcodedConfig {
     }
   }
 
-  /// Decode Base64-encoded Supabase anonymous key
+  /// Decode Base64-encoded Supabase client key
   static String get supabaseAnonKey {
     try {
       return utf8.decode(base64.decode(_supabaseAnonKeyEncoded));

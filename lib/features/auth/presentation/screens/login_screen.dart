@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme_colors.dart';
 import '../../../../core/ui/tw/tw.dart';
+import '../../../church_registration/presentation/screens/church_registration_screen.dart';
 import '../providers/auth_providers.dart';
 import 'auth_widgets.dart';
+import 'official_signup_screen.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -45,6 +47,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ));
   }
 
+  void _openOfficialPortal() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => OfficialSignUpScreen(
+          onAuthenticated: () {
+            // Pop the OfficialSignUpScreen, then push ChurchRegistrationScreen
+            Navigator.of(context).pop();
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const ChurchRegistrationScreen(),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<AsyncValue>(signInProvider, (_, next) {
@@ -70,6 +90,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
+              physics: const FastAuthScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.symmetric(
                   horizontal: Tw.xl, vertical: Tw.x2l),
               child: Column(
@@ -78,27 +102,65 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     title: 'EXODUS',
                     subtitle: 'Uganda Church Connect',
                     icon: Icons.church_rounded,
+                    onIconTap: _openOfficialPortal,
                   ),
-                  const SizedBox(height: Tw.x2l),
+                  const SizedBox(height: Tw.sm),
+                  // Hint label under the icon
+                  GestureDetector(
+                    onTap: _openOfficialPortal,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: Tw.md, vertical: Tw.xs),
+                      decoration: BoxDecoration(
+                        color:
+                            AppThemeColors.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: AppThemeColors.primary
+                                .withValues(alpha: 0.2)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.account_balance_rounded,
+                              size: 13, color: AppThemeColors.primary),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Register a Church',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelLarge
+                                ?.copyWith(
+                                  color: AppThemeColors.primary,
+                                  fontSize: 12,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Tw.xl),
                   AuthCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
                           'Welcome back',
-                          style:
-                              Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    color: AppThemeColors.ink,
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleLarge
+                              ?.copyWith(color: AppThemeColors.ink),
                         ),
                         const SizedBox(height: Tw.xs),
                         Text(
                           'Sign in to continue',
-                          style:
-                              Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                    color: AppThemeColors.ink
-                                        .withValues(alpha: 0.55),
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyLarge
+                              ?.copyWith(
+                                color: AppThemeColors.ink
+                                    .withValues(alpha: 0.55),
+                              ),
                         ),
                         const SizedBox(height: Tw.xl),
                         AuthField(
@@ -126,12 +188,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed:
-                                isLoading ? null : () => _showForgotPassword(),
+                                isLoading ? null : _showForgotPassword,
                             style: TextButton.styleFrom(
                               foregroundColor: AppThemeColors.primary,
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              tapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
                             ),
                             child: const Text('Forgot password?'),
                           ),

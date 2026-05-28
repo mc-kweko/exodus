@@ -8,7 +8,6 @@ import '../../domain/usecases/sign_out_usecase.dart';
 import '../../domain/usecases/sign_up_usecase.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 
-/// Auth repository provider
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final supabaseClient = ref.watch(supabaseClientProvider);
   if (supabaseClient == null) {
@@ -17,40 +16,32 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepositoryImpl(supabaseClient);
 });
 
-/// Current authenticated user provider
 final currentUserProvider = StreamProvider<AuthUser?>((ref) {
   final authRepository = ref.watch(authRepositoryProvider);
   return authRepository.authStateChanges;
 });
 
-/// Is user authenticated provider
 final isAuthenticatedProvider = Provider<bool>((ref) {
   final user = ref.watch(currentUserProvider);
   return user.whenData((value) => value != null).value == true;
 });
 
-/// Sign up use case provider
 final signUpUseCaseProvider = Provider<SignUpUseCase>((ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
-  return SignUpUseCase(authRepository);
+  return SignUpUseCase(ref.watch(authRepositoryProvider));
 });
 
-/// Sign in use case provider
 final signInUseCaseProvider = Provider<SignInUseCase>((ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
-  return SignInUseCase(authRepository);
+  return SignInUseCase(ref.watch(authRepositoryProvider));
 });
 
-/// Sign out use case provider
 final signOutUseCaseProvider = Provider<SignOutUseCase>((ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
-  return SignOutUseCase(authRepository);
+  return SignOutUseCase(ref.watch(authRepositoryProvider));
 });
 
-/// Sign in notifier for managing sign in state
+// ── Sign In ────────────────────────────────────────────────────────────────
+
 class SignInNotifier extends StateNotifier<AsyncValue<AuthUser?>> {
   final SignInUseCase _signInUseCase;
-
   SignInNotifier(this._signInUseCase) : super(const AsyncValue.data(null));
 
   Future<void> signIn({required String email, required String password}) async {
@@ -60,22 +51,18 @@ class SignInNotifier extends StateNotifier<AsyncValue<AuthUser?>> {
     );
   }
 
-  void reset() {
-    state = const AsyncValue.data(null);
-  }
+  void reset() => state = const AsyncValue.data(null);
 }
 
-/// Sign in state provider
 final signInProvider =
     StateNotifierProvider<SignInNotifier, AsyncValue<AuthUser?>>((ref) {
-  final signInUseCase = ref.watch(signInUseCaseProvider);
-  return SignInNotifier(signInUseCase);
+  return SignInNotifier(ref.watch(signInUseCaseProvider));
 });
 
-/// Sign up notifier for managing sign up state
+// ── Member Sign Up ─────────────────────────────────────────────────────────
+
 class SignUpNotifier extends StateNotifier<AsyncValue<AuthUser?>> {
   final SignUpUseCase _signUpUseCase;
-
   SignUpNotifier(this._signUpUseCase) : super(const AsyncValue.data(null));
 
   Future<void> signUp({
@@ -95,14 +82,45 @@ class SignUpNotifier extends StateNotifier<AsyncValue<AuthUser?>> {
     );
   }
 
-  void reset() {
-    state = const AsyncValue.data(null);
-  }
+  void reset() => state = const AsyncValue.data(null);
 }
 
-/// Sign up state provider
 final signUpProvider =
     StateNotifierProvider<SignUpNotifier, AsyncValue<AuthUser?>>((ref) {
-  final signUpUseCase = ref.watch(signUpUseCaseProvider);
-  return SignUpNotifier(signUpUseCase);
+  return SignUpNotifier(ref.watch(signUpUseCaseProvider));
+});
+
+// ── Official Sign Up ───────────────────────────────────────────────────────
+
+class OfficialSignUpNotifier extends StateNotifier<AsyncValue<AuthUser?>> {
+  final AuthRepository _repository;
+  OfficialSignUpNotifier(this._repository) : super(const AsyncValue.data(null));
+
+  Future<void> signUp({
+    required String email,
+    required String password,
+    required String displayName,
+    required String phoneNumber,
+    required String organization,
+    required String title,
+  }) async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(
+      () => _repository.signUpOfficial(
+        email: email,
+        password: password,
+        displayName: displayName,
+        phoneNumber: phoneNumber,
+        organization: organization,
+        title: title,
+      ),
+    );
+  }
+
+  void reset() => state = const AsyncValue.data(null);
+}
+
+final officialSignUpProvider =
+    StateNotifierProvider<OfficialSignUpNotifier, AsyncValue<AuthUser?>>((ref) {
+  return OfficialSignUpNotifier(ref.watch(authRepositoryProvider));
 });

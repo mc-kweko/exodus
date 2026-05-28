@@ -103,6 +103,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         ),
         child: SafeArea(
           child: SingleChildScrollView(
+            physics: const FastAuthScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.symmetric(
                 horizontal: Tw.xl, vertical: Tw.lg),
             child: Column(

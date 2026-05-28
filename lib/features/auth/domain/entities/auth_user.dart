@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+enum AccountType { member, official }
+
 /// Auth user entity representing authenticated user
 @immutable
 class AuthUser {
@@ -10,6 +12,7 @@ class AuthUser {
   final String? profilePictureUrl;
   final String? bio;
   final bool emailVerified;
+  final AccountType accountType;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -21,9 +24,12 @@ class AuthUser {
     this.profilePictureUrl,
     this.bio,
     this.emailVerified = false,
+    this.accountType = AccountType.member,
     required this.createdAt,
     this.updatedAt,
   });
+
+  bool get isOfficial => accountType == AccountType.official;
 
   /// Returns true if user profile is complete
   bool get isProfileComplete =>
@@ -31,5 +37,5 @@ class AuthUser {
 
   @override
   String toString() =>
-      'AuthUser(id: $id, email: $email, displayName: $displayName)';
+      'AuthUser(id: $id, email: $email, displayName: $displayName, accountType: $accountType)';
 }

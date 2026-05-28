@@ -10,6 +10,7 @@ class AuthUserModel extends AuthUser {
     String? profilePictureUrl,
     String? bio,
     bool emailVerified = false,
+    AccountType accountType = AccountType.member,
     required DateTime createdAt,
     DateTime? updatedAt,
   }) : super(
@@ -20,9 +21,16 @@ class AuthUserModel extends AuthUser {
     profilePictureUrl: profilePictureUrl,
     bio: bio,
     emailVerified: emailVerified,
+    accountType: accountType,
     createdAt: createdAt,
     updatedAt: updatedAt,
   );
+
+  // ignore: library_private_types_in_public_api
+  static AccountType parseAccountType(dynamic raw) {
+    if (raw == 'official') return AccountType.official;
+    return AccountType.member;
+  }
 
   /// Create from Supabase user and extended profile
   factory AuthUserModel.fromSupabaseAuth({
@@ -38,6 +46,7 @@ class AuthUserModel extends AuthUser {
       profilePictureUrl: userProfile?['profile_picture_url'] as String?,
       bio: userProfile?['bio'] as String?,
       emailVerified: userProfile?['email_verified'] as bool? ?? false,
+      accountType: parseAccountType(userProfile?['account_type']),
       createdAt: userProfile?['created_at'] != null
           ? DateTime.parse(userProfile!['created_at'] as String)
           : DateTime.now(),
@@ -55,6 +64,7 @@ class AuthUserModel extends AuthUser {
     'phone': phoneNumber,
     'profile_picture_url': profilePictureUrl,
     'bio': bio,
+    'account_type': accountType.name,
   };
 
   /// Create copy with modifications
@@ -66,6 +76,7 @@ class AuthUserModel extends AuthUser {
     String? profilePictureUrl,
     String? bio,
     bool? emailVerified,
+    AccountType? accountType,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -77,6 +88,7 @@ class AuthUserModel extends AuthUser {
       profilePictureUrl: profilePictureUrl ?? this.profilePictureUrl,
       bio: bio ?? this.bio,
       emailVerified: emailVerified ?? this.emailVerified,
+      accountType: accountType ?? this.accountType,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

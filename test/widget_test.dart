@@ -45,6 +45,18 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthUser> signUpOfficial({
+    required String email,
+    required String password,
+    required String displayName,
+    required String phoneNumber,
+    required String organization,
+    required String title,
+  }) async {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<void> signOut() async {}
 
   @override

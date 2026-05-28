@@ -4,7 +4,6 @@ import '../../domain/entities/auth_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_user_model.dart';
 
-/// Supabase implementation of AuthRepository
 class AuthRepositoryImpl implements AuthRepository {
   final SupabaseClient _supabaseClient;
 
@@ -16,7 +15,6 @@ class AuthRepositoryImpl implements AuthRepository {
       final user = _supabaseClient.auth.currentUser;
       if (user == null) return null;
 
-      // Fetch extended user profile from users table
       final response = await _supabaseClient
           .from('users')
           .select()
@@ -26,11 +24,10 @@ class AuthRepositoryImpl implements AuthRepository {
       return AuthUserModel.fromSupabaseAuth(
         userId: user.id,
         email: user.email ?? '',
-        userProfile: response as Map<String, dynamic>,
+        userProfile: response,
       );
     } on PostgrestException catch (e) {
       if (e.code == 'PGRST116') {
-        // User profile not found, create it
         return _createUserProfile(user: _supabaseClient.auth.currentUser);
       }
       rethrow;
@@ -44,13 +41,12 @@ class AuthRepositoryImpl implements AuthRepository {
     required String displayName,
     String? phoneNumber,
   }) async {
-    // display_name stored in Supabase Auth metadata — always works,
-    // no custom table required.
     final response = await _supabaseClient.auth.signUp(
       email: email,
       password: password,
       data: {
         'display_name': displayName,
+        'account_type': 'member',
         if (phoneNumber != null) 'phone': phoneNumber,
       },
     );
@@ -58,17 +54,16 @@ class AuthRepositoryImpl implements AuthRepository {
     final userId = response.user?.id;
     if (userId == null) throw Exception('Sign up failed — please try again.');
 
-    // Best-effort profile row — only works if the table exists.
     try {
       await _supabaseClient.from('users').upsert({
         'id': userId,
         'email': email,
         'display_name': displayName,
+        'account_type': 'member',
         if (phoneNumber != null) 'phone': phoneNumber,
       });
     } catch (_) {}
 
-    // Best-effort notification prefs row.
     try {
       await _supabaseClient
           .from('notification_preferences')
@@ -80,6 +75,61 @@ class AuthRepositoryImpl implements AuthRepository {
       email: email,
       displayName: displayName,
       phoneNumber: phoneNumber,
+      accountType: AccountType.member,
+      createdAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<AuthUser> signUpOfficial({
+    required String email,
+    required String password,
+    required String displayName,
+    required String phoneNumber,
+    required String organization,
+    required String title,
+  }) async {
+    final response = await _supabaseClient.auth.signUp(
+      email: email,
+      password: password,
+      data: {
+        'display_name': displayName,
+        'account_type': 'official',
+        'phone': phoneNumber,
+        'organization': organization,
+        'title': title,
+      },
+    );
+
+    final userId = response.user?.id;
+    if (userId == null) throw Exception('Sign up failed — please try again.');
+
+    // Persist official profile row — account_type = 'official'
+    try {
+      await _supabaseClient.from('users').upsert({
+        'id': userId,
+        'email': email,
+        'display_name': displayName,
+        'phone': phoneNumber,
+        'account_type': 'official',
+        // Store organization & title in bio field until a dedicated column exists
+        'bio': '$title — $organization',
+      });
+    } catch (_) {}
+
+    try {
+      await _supabaseClient
+          .from('notification_preferences')
+          .upsert({'user_id': userId});
+    } catch (_) {}
+
+    return AuthUserModel(
+      id: userId,
+      email: email,
+      displayName: displayName,
+      phoneNumber: phoneNumber,
+      bio: '$title — $organization',
+      accountType: AccountType.official,
       createdAt: DateTime.now(),
     );
   }
@@ -94,27 +144,25 @@ class AuthRepositoryImpl implements AuthRepository {
       password: password,
     );
 
-    if (response.user == null) throw Exception('Sign in failed.');
+    if (response.user == null) {
+      throw Exception(
+        'Please confirm your email first, then try signing in again.',
+      );
+    }
 
-    // Return a minimal user immediately; profile loads lazily.
     return AuthUserModel(
       id: response.user!.id,
       email: response.user!.email ?? email,
+      accountType: AuthUserModel.parseAccountType(
+        response.user!.userMetadata?['account_type'],
+      ),
       createdAt: DateTime.parse(response.user!.createdAt),
     );
   }
 
   @override
-  Future<void> signInWithOTP({
-    required String phoneNumber,
-  }) async {
-    try {
-      await _supabaseClient.auth.signInWithOtp(
-        phone: phoneNumber,
-      );
-    } catch (e) {
-      rethrow;
-    }
+  Future<void> signInWithOTP({required String phoneNumber}) async {
+    await _supabaseClient.auth.signInWithOtp(phone: phoneNumber);
   }
 
   @override
@@ -122,44 +170,27 @@ class AuthRepositoryImpl implements AuthRepository {
     required String phoneNumber,
     required String token,
   }) async {
-    try {
-      final response = await _supabaseClient.auth.verifyOTP(
-        phone: phoneNumber,
-        token: token,
-        type: OtpType.sms,
-      );
+    final response = await _supabaseClient.auth.verifyOTP(
+      phone: phoneNumber,
+      token: token,
+      type: OtpType.sms,
+    );
 
-      if (response.user == null) {
-        throw Exception('OTP verification failed');
-      }
+    if (response.user == null) throw Exception('OTP verification failed');
 
-      final user = await getCurrentUser();
-      if (user == null) throw Exception('User profile not found after OTP verify');
-
-      return user;
-    } catch (e) {
-      rethrow;
-    }
+    final user = await getCurrentUser();
+    if (user == null) throw Exception('User profile not found after OTP verify');
+    return user;
   }
 
   @override
   Future<void> signOut() async {
-    try {
-      await _supabaseClient.auth.signOut();
-    } catch (e) {
-      rethrow;
-    }
+    await _supabaseClient.auth.signOut();
   }
 
   @override
-  Future<void> resetPassword({
-    required String email,
-  }) async {
-    try {
-      await _supabaseClient.auth.resetPasswordForEmail(email);
-    } catch (e) {
-      rethrow;
-    }
+  Future<void> resetPassword({required String email}) async {
+    await _supabaseClient.auth.resetPasswordForEmail(email);
   }
 
   @override
@@ -169,40 +200,27 @@ class AuthRepositoryImpl implements AuthRepository {
     String? profilePictureUrl,
     String? bio,
   }) async {
-    try {
-      final user = _supabaseClient.auth.currentUser;
-      if (user == null) throw Exception('No authenticated user');
+    final user = _supabaseClient.auth.currentUser;
+    if (user == null) throw Exception('No authenticated user');
 
-      final updates = <String, dynamic>{};
-      if (displayName != null) updates['display_name'] = displayName;
-      if (phoneNumber != null) updates['phone'] = phoneNumber;
-      if (profilePictureUrl != null) updates['profile_picture_url'] = profilePictureUrl;
-      if (bio != null) updates['bio'] = bio;
-      updates['updated_at'] = DateTime.now().toIso8601String();
+    final updates = <String, dynamic>{
+      'updated_at': DateTime.now().toIso8601String(),
+      if (displayName != null) 'display_name': displayName,
+      if (phoneNumber != null) 'phone': phoneNumber,
+      if (profilePictureUrl != null) 'profile_picture_url': profilePictureUrl,
+      if (bio != null) 'bio': bio,
+    };
 
-      await _supabaseClient
-          .from('users')
-          .update(updates)
-          .eq('id', user.id);
+    await _supabaseClient.from('users').update(updates).eq('id', user.id);
 
-      final updated = await getCurrentUser();
-      if (updated == null) throw Exception('Failed to fetch updated profile');
-
-      return updated;
-    } catch (e) {
-      rethrow;
-    }
+    final updated = await getCurrentUser();
+    if (updated == null) throw Exception('Failed to fetch updated profile');
+    return updated;
   }
 
   @override
   Future<void> deleteAccount() async {
-    try {
-      // In a real app, this would trigger a Supabase Function to delete the user
-      // For now, just sign out
-      await signOut();
-    } catch (e) {
-      rethrow;
-    }
+    await signOut();
   }
 
   @override
@@ -214,32 +232,37 @@ class AuthRepositoryImpl implements AuthRepository {
       return AuthUserModel(
         id: session.user.id,
         email: session.user.email ?? '',
+        accountType: AuthUserModel.parseAccountType(
+          session.user.userMetadata?['account_type'],
+        ),
         createdAt: DateTime.parse(session.user.createdAt),
       );
     });
   }
 
-  /// Helper to create user profile when it doesn't exist
   Future<AuthUser?> _createUserProfile({required User? user}) async {
     if (user == null) return null;
-
     try {
+      final accountType =
+          user.userMetadata?['account_type'] as String? ?? 'member';
       await _supabaseClient.from('users').insert({
         'id': user.id,
         'email': user.email,
-        'display_name': user.userMetadata?['display_name'] as String? ?? 'User',
+        'display_name':
+            user.userMetadata?['display_name'] as String? ?? 'User',
+        'account_type': accountType,
       });
-
-      await _supabaseClient.from('notification_preferences').insert({
-        'user_id': user.id,
-      });
+      await _supabaseClient
+          .from('notification_preferences')
+          .insert({'user_id': user.id});
 
       return AuthUserModel(
         id: user.id,
         email: user.email ?? '',
+        accountType: AuthUserModel.parseAccountType(accountType),
         createdAt: DateTime.parse(user.createdAt),
       );
-    } catch (e) {
+    } catch (_) {
       return null;
     }
   }
